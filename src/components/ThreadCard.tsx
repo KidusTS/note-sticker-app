@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import { Loader2, Send, X } from "lucide-react";
+import { Loader2, MessageCirclePlus, Send, X } from "lucide-react";
 import ReactionPicker from "@/components/ReactionPicker";
 import ReplyItem from "@/components/ReplyItem";
 import { useReplies } from "@/hooks/useReplies";
@@ -40,6 +40,8 @@ export default function ThreadCard({
   } = useReplies(noteId);
 
   const cardRef = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const textRef = useRef<HTMLTextAreaElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const ids = useId();
 
@@ -48,6 +50,8 @@ export default function ThreadCard({
   const [reaction, setReaction] = useState<ReactionKey>(DEFAULT_REACTION);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // The form stays hidden until someone chooses to reply.
+  const [composing, setComposing] = useState(false);
 
   // On open: take focus (without a jump) and bring the whole card into view.
   useEffect(() => {
@@ -60,6 +64,12 @@ export default function ThreadCard({
       behavior: "smooth",
     });
   }, []);
+
+  useEffect(() => {
+    if (!composing) return;
+    textRef.current?.focus({ preventScroll: true });
+    formRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [composing]);
 
   // Keep the newest reply in sight.
   useEffect(() => {
@@ -82,6 +92,7 @@ export default function ThreadCard({
       await addReply({ noteId, author: name, text: text.trim(), reaction });
       writeStorage(AUTHOR_KEY, name);
       setText("");
+      setComposing(false);
     } catch (err) {
       setError(
         err instanceof Error && err.message
@@ -145,7 +156,7 @@ export default function ThreadCard({
           </p>
         ) : replies.length === 0 ? (
           <p className="py-4 text-sm text-ink-soft">
-            No replies yet. Start the conversation.
+            No replies yet.
           </p>
         ) : (
           <ul
@@ -164,10 +175,24 @@ export default function ThreadCard({
         <p className="border-t border-line px-4 py-3 text-sm text-ink-soft">
           This thread is full ({REPLY_LIMIT} replies).
         </p>
+      ) : !composing ? (
+        <div className="border-t border-line p-3">
+          <button
+            type="button"
+            onClick={() => setComposing(true)}
+            disabled={loading}
+            className="flex h-10 w-full items-center justify-center gap-2 rounded-full border border-line bg-bg text-sm font-semibold
+                       transition hover:bg-line/50 active:scale-[0.98] disabled:opacity-50"
+          >
+            <MessageCirclePlus size={16} aria-hidden="true" />
+            {replies.length === 0 ? "Be the first to reply" : "Reply"}
+          </button>
+        </div>
       ) : (
         <form
+          ref={formRef}
           onSubmit={handleSubmit}
-          className="space-y-2.5 border-t border-line p-4"
+          className="toast-in space-y-2.5 border-t border-line p-4"
         >
           <ReactionPicker value={reaction} onChange={setReaction} />
 
@@ -193,6 +218,7 @@ export default function ThreadCard({
             </label>
             <textarea
               id={`${ids}-text`}
+              ref={textRef}
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder="Write a reply…"
@@ -215,19 +241,31 @@ export default function ThreadCard({
             >
               {remaining} left
             </span>
-            <button
-              type="submit"
-              disabled={submitting || !text.trim() || !author.trim()}
-              className="inline-flex h-9 items-center gap-2 rounded-full bg-accent px-4 text-sm font-semibold text-accent-ink
-                         transition hover:brightness-110 active:scale-95 disabled:opacity-50 disabled:active:scale-100"
-            >
-              {submitting ? (
-                <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-              ) : (
-                <Send size={16} aria-hidden="true" />
-              )}
-              Reply
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setComposing(false);
+                  setError(null);
+                }}
+                className="h-9 rounded-full px-3 text-sm font-medium text-ink-soft hover:bg-line/50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={submitting || !text.trim() || !author.trim()}
+                className="inline-flex h-9 items-center gap-2 rounded-full bg-accent px-4 text-sm font-semibold text-accent-ink
+                           transition hover:brightness-110 active:scale-95 disabled:opacity-50 disabled:active:scale-100"
+              >
+                {submitting ? (
+                  <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                ) : (
+                  <Send size={16} aria-hidden="true" />
+                )}
+                Post
+              </button>
+            </div>
           </div>
         </form>
       )}
