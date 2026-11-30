@@ -178,7 +178,28 @@ function StickyNote({
         onFocus={bringToFront}
       >
         <div className={highlighted ? "note-pop" : undefined}>
-          <NotePaper text={note.text} author={note.author} color={note.color} />
+          <NotePaper text={note.text} author={note.author} color={note.color}>
+            {onToggleThread && (
+              <button
+                type="button"
+                className="reply-badge"
+                aria-expanded={open}
+                aria-label={
+                  note.replyCount === 0
+                    ? `Reply to ${note.author}`
+                    : `${note.replyCount} ${
+                        note.replyCount === 1 ? "reply" : "replies"
+                      } to ${note.author}'s note`
+                }
+                onClick={() => onToggleThread(note.id)}
+              >
+                <MessageCircle size={14} aria-hidden="true" />
+                {note.replyCount === 0
+                  ? "Reply"
+                  : `${note.replyCount} ${note.replyCount === 1 ? "reply" : "replies"}`}
+              </button>
+            )}
+          </NotePaper>
           <div data-drag-handle className="tape-handle" aria-hidden="true">
             <div className="tape" />
           </div>
@@ -200,25 +221,6 @@ function StickyNote({
               <X size={14} aria-hidden="true" />
             )}
           </button>
-          {onToggleThread && (
-            <button
-              type="button"
-              className="reply-badge"
-              data-empty={note.replyCount === 0 ? "" : undefined}
-              aria-expanded={open}
-              aria-label={
-                note.replyCount === 0
-                  ? `Reply to ${note.author}`
-                  : `${note.replyCount} ${
-                      note.replyCount === 1 ? "reply" : "replies"
-                    } to ${note.author}'s note`
-              }
-              onClick={() => onToggleThread(note.id)}
-            >
-              <MessageCircle size={14} aria-hidden="true" />
-              {note.replyCount > 0 ? note.replyCount : "Reply"}
-            </button>
-          )}
         </div>
 
         {open && (
