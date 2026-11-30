@@ -155,7 +155,7 @@
   top: 0;
   left: 0;
   width: 11rem;
-  transition: transform 0.25s ease-out;
+  transition: transform 0.25s ease-out, width 0.2s ease-out;
 }
 .note-anchor[data-dragging] {
   transition: none;
@@ -355,42 +355,60 @@ dialog.compose[open] {
   opacity: 1;
 }
 
-/* The thread unfolds straight down from its note, on the wall. */
+/* The thread is the rest of the note: the same paper, continuing straight down
+   from a perforated tear line. Opening it widens the note to fit. */
 .thread-card {
+  /* The sheet is always paper, so re-point the theme tokens at paper colours. */
+  --ink: #2b2118;
+  --ink-soft: #6b5a48;
+  --line: color-mix(in oklab, var(--note), black 18%);
+  --bg: color-mix(in oklab, var(--note), white 55%);
+  --accent: #d6402b;
+  --accent-ink: #fff;
+  --danger: #b3261e;
+
   position: absolute;
   top: 100%;
   left: 0;
-  margin-top: 1.1rem;
-  width: min(20rem, calc(100vw - 2rem));
+  right: 0;
+  z-index: 1;
   color: var(--ink);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 1rem;
-  box-shadow: 0 24px 40px -16px rgb(0 0 0 / 0.55);
-  cursor: default;
-  transform-origin: top left;
+  background: linear-gradient(
+    175deg,
+    color-mix(in oklab, var(--note), white 22%),
+    color-mix(in oklab, var(--note), white 8%)
+  );
+  border-top: 2px dashed color-mix(in oklab, var(--note), black 24%);
+  border-radius: 0 0 16px 2px;
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.14), 0 14px 18px -8px rgb(0 0 0 / 0.4);
+  transform-origin: top center;
   animation: thread-open 0.22s ease-out;
+  /* The note around it is non-selectable and draggable; the sheet is neither. */
+  cursor: auto;
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
 }
 .thread-card:focus {
   outline: none;
 }
-.thread-card::before {
-  content: "";
-  position: absolute;
-  top: -0.45rem;
-  left: 1.5rem;
-  width: 0.85rem;
-  height: 0.85rem;
-  background: var(--surface);
-  border-top: 1px solid var(--line);
-  border-left: 1px solid var(--line);
-  rotate: 45deg;
-}
 @keyframes thread-open {
   from {
     opacity: 0;
-    scale: 1 0.92;
+    scale: 1 0.9;
   }
+}
+
+/* While open, the note widens and its bottom edge becomes the seam. */
+.note-anchor[data-open] {
+  width: min(17rem, calc(100vw - 2rem));
+}
+.sticky-note[data-open] .paper {
+  min-height: 0;
+  border-radius: 2px 2px 0 0;
+}
+.sticky-note[data-open] .paper::after {
+  display: none;
 }
 .thread-list {
   max-height: min(18rem, 40dvh);

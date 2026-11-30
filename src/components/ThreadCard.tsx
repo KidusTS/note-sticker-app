@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import { Loader2, Send, X } from "lucide-react";
 import ReactionPicker from "@/components/ReactionPicker";
 import ReplyItem from "@/components/ReplyItem";
 import { useReplies } from "@/hooks/useReplies";
+import type { NoteColor } from "@/lib/note-colors";
 import { DEFAULT_REACTION, type ReactionKey } from "@/lib/reactions";
 import { REPLY_LIMIT } from "@/lib/replies-api";
 import { AUTHOR_KEY, readStorage, writeStorage } from "@/lib/storage";
@@ -12,15 +14,21 @@ import { LIMITS, validateReplyDraft } from "@/lib/validation";
 
 interface ThreadCardProps {
   noteId: string;
+  /** The note's colour, so the thread is the same paper. */
+  color: NoteColor;
   onClose: () => void;
 }
 
 const field =
-  "w-full rounded-xl border border-line bg-bg px-3 py-2 text-ink placeholder:text-ink-soft/70 " +
+  "w-full rounded-lg border border-line bg-bg px-3 py-2 text-ink placeholder:text-ink-soft/70 " +
   "focus-visible:outline-2 focus-visible:outline-accent";
 
 /** A note's replies and reply form, unfolded straight down from the note. */
-export default function ThreadCard({ noteId, onClose }: ThreadCardProps) {
+export default function ThreadCard({
+  noteId,
+  color,
+  onClose,
+}: ThreadCardProps) {
   const {
     replies,
     loading,
@@ -99,6 +107,7 @@ export default function ThreadCard({ noteId, onClose }: ThreadCardProps) {
       role="region"
       aria-label="Replies"
       className="thread-card"
+      style={{ "--note": `var(--note-${color})` } as CSSProperties}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
           e.stopPropagation();

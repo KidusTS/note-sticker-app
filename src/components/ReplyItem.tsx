@@ -47,7 +47,7 @@ export default function ReplyItem({ reply, onDelete }: ReplyItemProps) {
             {armed && "Delete?"}
           </button>
         </div>
-        <p className="mt-0.5 whitespace-pre-wrap break-words text-sm leading-snug">
+        <p className="mt-0.5 whitespace-pre-wrap break-words font-hand text-xl leading-[1.1]">
           {reply.text}
         </p>
       </div>

@@ -67,7 +67,8 @@ function StickyNote({
   const bringToFront = () => setLayer(++topLayer);
 
   function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
-    if (e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
+    const target = e.target as HTMLElement;
+    if (e.button !== 0 || target.closest("button, .thread-card")) return;
     // On touch only the tape drags, so the note body can still pan the wall.
     const onHandle = (e.target as HTMLElement).closest("[data-drag-handle]");
     if (e.pointerType === "touch" && !onHandle) return;
@@ -148,6 +149,7 @@ function StickyNote({
   return (
     <div
       className="note-anchor"
+      data-open={open ? "" : undefined}
       data-dragging={drag ? "" : undefined}
       style={{
         transform: `translate(${x}px, ${y}px)`,
@@ -161,6 +163,7 @@ function StickyNote({
         aria-label={`Note by ${note.author}: ${note.text}. Arrow keys move it.${
           onToggleThread ? " Enter toggles replies." : ""
         }`}
+        data-open={open ? "" : undefined}
         data-dragging={drag ? "" : undefined}
         className="sticky-note"
         style={{
@@ -217,9 +220,15 @@ function StickyNote({
             </button>
           )}
         </div>
-      </div>
 
-      {open && <ThreadCard noteId={note.id} onClose={closeThread} />}
+        {open && (
+          <ThreadCard
+            noteId={note.id}
+            color={note.color}
+            onClose={closeThread}
+          />
+        )}
+      </div>
     </div>
   );
 }
