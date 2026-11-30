@@ -100,8 +100,8 @@ export function subscribeToNotes(handlers: Handlers): () => void {
       (payload) => handlers.onDelete((payload.old as { id: string }).id),
     )
     .subscribe((status) => {
-      if (status === "SUBSCRIBED") handlers.onState("live");
-      else if (status !== "CLOSED") handlers.onState("offline");
+      // CLOSED matters too: mobile browsers kill the socket in the background.
+      handlers.onState(status === "SUBSCRIBED" ? "live" : "offline");
     });
 
   return () => {
