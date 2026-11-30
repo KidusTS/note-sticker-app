@@ -296,10 +296,102 @@ dialog.compose[open] {
   animation: sheet-in 0.2s ease-out;
 }
 
+/* ---------- Replies ---------- */
+
+/* Reaction avatar: the emoji stands in for a profile picture. */
+.avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--avatar-size, 2.25rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  font-size: calc(var(--avatar-size, 2.25rem) * 0.55);
+  line-height: 1;
+  background: hsl(var(--hue) 85% 88%);
+  box-shadow: inset 0 0 0 1px hsl(var(--hue) 50% 55% / 0.35);
+}
+
+.reply-badge {
+  position: absolute;
+  left: -0.5rem;
+  bottom: -0.8rem;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 1.75rem;
+  padding: 0 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
+}
+/* No replies yet: only offer the button when the note is hovered or focused
+   (tapping a note focuses it, so this works on touch too). */
+.reply-badge[data-empty] {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.15s, visibility 0.15s;
+}
+.sticky-note:hover .reply-badge[data-empty],
+.sticky-note:focus-within .reply-badge[data-empty],
+.reply-badge[aria-expanded="true"] {
+  visibility: visible;
+  opacity: 1;
+}
+
+/* The thread unfolds straight down from its note, on the wall. */
+.thread-card {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 1.1rem;
+  width: min(20rem, calc(100vw - 2rem));
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  box-shadow: 0 24px 40px -16px rgb(0 0 0 / 0.55);
+  cursor: default;
+  transform-origin: top left;
+  animation: thread-open 0.22s ease-out;
+}
+.thread-card:focus {
+  outline: none;
+}
+.thread-card::before {
+  content: "";
+  position: absolute;
+  top: -0.45rem;
+  left: 1.5rem;
+  width: 0.85rem;
+  height: 0.85rem;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  rotate: 45deg;
+}
+@keyframes thread-open {
+  from {
+    opacity: 0;
+    scale: 1 0.92;
+  }
+}
+.thread-list {
+  max-height: min(18rem, 40dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sticky-note,
   .note-pop,
   .toast-in,
+  .thread-card,
   dialog.compose[open] {
     animation: none;
     transition: none;
