@@ -51,12 +51,28 @@ export function useNotes() {
     }
   }, []);
 
+  const statusRef = useRef(status);
   useEffect(() => {
-    if (!isSupabaseConfigured) return;
+    statusRef.current = status;
+  }, [status]);
 
-    void load();
+  const unsubscribe = useRef<(() => void) | null>(null);
+  /** Lets us ignore callbacks from a channel we've already replaced. */
+  const generation = useRef(0);
 
-    return subscribeToNotes({
+  const disconnect = useCallback(() => {
+    generation.current++;
+    unsubscribe.current?.();
+    unsubscribe.current = null;
+  }, []);
+
+  /** (Re)opens the realtime channel, dropping any previous one. */
+  const connect = useCallback(() => {
+    disconnect();
+    const gen = generation.current;
+    if (statusRef.current !== "live") setStatus("connecting");
+
+    unsubscribe.current = subscribeToNotes({
       onInsert: (note) =>
         setNotes((prev) =>
           prev.some((n) => n.id === note.id)
@@ -69,6 +85,7 @@ export function useNotes() {
       },
       onDelete: (id) => setNotes((prev) => prev.filter((n) => n.id !== id)),
       onState: (state) => {
+        if (gen !== generation.current) return;
         setStatus(state);
         if (state === "offline") hasBeenOffline.current = true;
         // Anything could have changed while we were away.
@@ -78,12 +95,49 @@ export function useNotes() {
         }
       },
     });
-  }, [load]);
+  }, [load, disconnect]);
 
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+
+    void load();
+    connect();
+
+    // Phones suspend the page (and kill its websocket) when you switch apps.
+    // When it comes back, refresh the data and re-open the channel.
+    let hiddenAt = 0;
+    const resume = () => {
+      if (document.visibilityState === "hidden") {
+        hiddenAt = Date.now();
+        return;
+      }
+      if (hiddenAt && Date.now() - hiddenAt < 3000) return;
+      hiddenAt = 0;
+      void load();
+      connect();
+    };
+    const back = () => {
+      void load();
+      connect();
+    };
+
+    document.addEventListener("visibilitychange", resume);
+    window.addEventListener("online", back);
+    window.addEventListener("pageshow", resume);
+    return () => {
+      document.removeEventListener("visibilitychange", resume);
+      window.removeEventListener("online", back);
+      window.removeEventListener("pageshow", resume);
+      disconnect();
+    };
+  }, [load, connect, disconnect]);
+
+  /** The "Retry" button: refetch *and* reconnect, since either may be what failed. */
   const reload = useCallback(() => {
     setLoading(true);
     void load();
-  }, [load]);
+    connect();
+  }, [load, connect]);
 
   const addNote = useCallback(async (draft: NoteDraft) => {
     const note = await insertNote(draft);
