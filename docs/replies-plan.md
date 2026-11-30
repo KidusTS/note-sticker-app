@@ -94,7 +94,7 @@ Follows the existing layering (`lib` → `hooks` → `components` → `page`).
 
 - `src/lib/validation.ts`: reuse the length rules and the lazy profanity check for replies, plus a check that the reaction is in the list.
 - The reply cooldown is separate from the note cooldown (5 s each), so replying doesn't block posting.
-- The remembered-name key is shared with the note form.
+- Names are never remembered or pre-filled: every note and reply is signed fresh.
 
 **UI**
 
