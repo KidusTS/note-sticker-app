@@ -14,3 +14,6 @@ export function writeStorage(key: string, value: string) {
     /* ignore */
   }
 }
+
+/** The name people sign with; shared by the note and reply forms. */
+export const AUTHOR_KEY = "note-stickers:author";

@@ -9,10 +9,8 @@ import {
   randomColor,
   type NoteColor,
 } from "@/lib/note-colors";
-import { readStorage, writeStorage } from "@/lib/storage";
+import { AUTHOR_KEY, readStorage, writeStorage } from "@/lib/storage";
 import { LIMITS, validateDraft } from "@/lib/validation";
-
-const AUTHOR_KEY = "note-stickers:author";
 
 export interface ComposeValues {
   author: string;
