@@ -11,6 +11,8 @@ export interface Note {
   rotation: number;
   color: NoteColor;
   createdAt: string;
+  /** Maintained by a database trigger; 0 until the replies migration is applied. */
+  replyCount: number;
 }
 
 /** What the client decides when pinning a new note. */
