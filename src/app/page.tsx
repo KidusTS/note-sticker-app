@@ -30,6 +30,7 @@ export default function Home() {
   const lastPostAt = useRef(0);
   const [composing, setComposing] = useState(false);
   const [highlightId, setHighlightId] = useState<string | null>(null);
+  const [openNoteId, setOpenNoteId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!highlightId) return;
@@ -89,6 +90,12 @@ export default function Home() {
     [deleteNote, notify],
   );
 
+  // One thread open at a time; opening another folds the first.
+  const handleToggleThread = useCallback((id: string) => {
+    setOpenNoteId((current) => (current === id ? null : id));
+  }, []);
+  const handleBackgroundTap = useCallback(() => setOpenNoteId(null), []);
+
   const canPost = status === "live";
   const problem =
     status === "unconfigured"
@@ -127,8 +134,11 @@ export default function Home() {
           notes={notes}
           viewportRef={viewportRef}
           highlightId={highlightId}
+          openNoteId={openNoteId}
           onMove={handleMove}
           onDelete={handleDelete}
+          onToggleThread={handleToggleThread}
+          onBackgroundTap={handleBackgroundTap}
         />
 
         {loading && (

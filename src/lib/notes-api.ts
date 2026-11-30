@@ -14,6 +14,7 @@ interface NoteRow {
   rotation: number;
   color: string;
   created_at: string;
+  reply_count?: number | null;
 }
 
 function toNote(row: NoteRow): Note {
@@ -27,6 +28,7 @@ function toNote(row: NoteRow): Note {
     rotation: Number(row.rotation) || 0,
     color: normalizeColor(row.color),
     createdAt: row.created_at,
+    replyCount: Number(row.reply_count) || 0,
   };
 }
 

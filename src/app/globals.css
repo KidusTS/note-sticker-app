@@ -137,8 +137,15 @@
   overflow-wrap: anywhere;
 }
 
-.paper-author {
+.paper-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
   margin-top: 0.6rem;
+}
+
+.paper-author {
+  min-width: 0;
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.01em;
@@ -148,22 +155,30 @@
   white-space: nowrap;
 }
 
-.sticky-note {
+/* Positions a note on the wall. The tilt lives on the inner .sticky-note so
+   anything attached to the note (like its thread) stays level. */
+.note-anchor {
   position: absolute;
   top: 0;
   left: 0;
   width: 11rem;
+  transition: transform 0.25s ease-out, width 0.2s ease-out;
+}
+.note-anchor[data-dragging] {
+  transition: none;
+}
+
+.sticky-note {
+  position: relative;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
   cursor: grab;
-  transition: transform 0.25s ease-out;
 }
 
 .sticky-note[data-dragging] {
   cursor: grabbing;
-  transition: none;
 }
 
 .sticky-note[data-dragging] .paper {
@@ -296,10 +311,114 @@ dialog.compose[open] {
   animation: sheet-in 0.2s ease-out;
 }
 
+/* ---------- Replies ---------- */
+
+/* Reaction avatar: the emoji stands in for a profile picture. */
+.avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  /* Explicit height and no stretching: inside a flex row next to a taller text
+     column the avatar would otherwise be stretched into an oval. */
+  align-self: flex-start;
+  width: var(--avatar-size, 2.25rem);
+  height: var(--avatar-size, 2.25rem);
+  border-radius: 50%;
+  font-size: calc(var(--avatar-size, 2.25rem) * 0.55);
+  line-height: 1;
+  background: hsl(var(--hue) 85% 88%);
+  box-shadow: inset 0 0 0 1px hsl(var(--hue) 50% 55% / 0.35);
+}
+
+/* The replies button sits on its own row at the bottom right of the note. */
+.reply-badge {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-end;
+  gap: 0.3rem;
+  height: 1.75rem;
+  margin-right: 0.7rem; /* clear the curled corner */
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  color: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0.75;
+  transition: opacity 0.15s, background-color 0.15s;
+}
+.reply-badge:hover,
+.reply-badge[aria-expanded="true"] {
+  opacity: 1;
+  background: rgb(0 0 0 / 0.08);
+}
+
+/* The thread is the rest of the note: the same paper, continuing straight down
+   from a perforated tear line. Opening it widens the note to fit. */
+.thread-card {
+  /* The sheet is always paper, so re-point the theme tokens at paper colours. */
+  --ink: #2b2118;
+  --ink-soft: #6b5a48;
+  --line: color-mix(in oklab, var(--note), black 18%);
+  --bg: color-mix(in oklab, var(--note), white 55%);
+  --accent: #d6402b;
+  --accent-ink: #fff;
+  --danger: #b3261e;
+
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  color: var(--ink);
+  background: linear-gradient(
+    175deg,
+    color-mix(in oklab, var(--note), white 22%),
+    color-mix(in oklab, var(--note), white 8%)
+  );
+  border-top: 2px dashed color-mix(in oklab, var(--note), black 24%);
+  border-radius: 0 0 16px 2px;
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.14), 0 14px 18px -8px rgb(0 0 0 / 0.4);
+  transform-origin: top center;
+  animation: thread-open 0.22s ease-out;
+  /* The note around it is non-selectable and draggable; the sheet is neither. */
+  cursor: auto;
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
+.thread-card:focus {
+  outline: none;
+}
+@keyframes thread-open {
+  from {
+    opacity: 0;
+    scale: 1 0.9;
+  }
+}
+
+/* While open, the note widens and its bottom edge becomes the seam. */
+.note-anchor[data-open] {
+  width: min(17rem, calc(100vw - 2rem));
+}
+.sticky-note[data-open] .paper {
+  min-height: 0;
+  border-radius: 2px 2px 0 0;
+}
+.sticky-note[data-open] .paper::after {
+  display: none;
+}
+.thread-list {
+  max-height: min(18rem, 40dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .sticky-note,
+  .note-anchor,
   .note-pop,
   .toast-in,
+  .thread-card,
   dialog.compose[open] {
     animation: none;
     transition: none;

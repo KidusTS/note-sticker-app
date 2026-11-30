@@ -80,8 +80,17 @@ export function useNotes() {
             : [note, ...prev].slice(0, NOTE_LIMIT),
         ),
       onUpdate: (note) => {
-        if (saving.current.has(note.id)) return;
-        setNotes((prev) => prev.map((n) => (n.id === note.id ? note : n)));
+        // While we're saving a move, keep our x/y but still take the new reply count.
+        const mine = saving.current.has(note.id);
+        setNotes((prev) =>
+          prev.map((n) =>
+            n.id !== note.id
+              ? n
+              : mine
+                ? { ...n, replyCount: note.replyCount }
+                : note,
+          ),
+        );
       },
       onDelete: (id) => setNotes((prev) => prev.filter((n) => n.id !== id)),
       onState: (state) => {
