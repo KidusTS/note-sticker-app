@@ -148,22 +148,30 @@
   white-space: nowrap;
 }
 
-.sticky-note {
+/* Positions a note on the wall. The tilt lives on the inner .sticky-note so
+   anything attached to the note (like its thread) stays level. */
+.note-anchor {
   position: absolute;
   top: 0;
   left: 0;
   width: 11rem;
+  transition: transform 0.25s ease-out;
+}
+.note-anchor[data-dragging] {
+  transition: none;
+}
+
+.sticky-note {
+  position: relative;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
   cursor: grab;
-  transition: transform 0.25s ease-out;
 }
 
 .sticky-note[data-dragging] {
   cursor: grabbing;
-  transition: none;
 }
 
 .sticky-note[data-dragging] .paper {
@@ -388,7 +396,7 @@ dialog.compose[open] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sticky-note,
+  .note-anchor,
   .note-pop,
   .toast-in,
   .thread-card,

@@ -1,16 +1,25 @@
 "use client";
 
 import { memo, useEffect, useRef, useState } from "react";
-import { Trash2, X } from "lucide-react";
+import dynamic from "next/dynamic";
+import { MessageCircle, Trash2, X } from "lucide-react";
 import NotePaper from "@/components/NotePaper";
 import { clampToBoard } from "@/lib/board";
 import type { Note } from "@/types/note";
 
+// The thread UI is only needed once someone opens one.
+const ThreadCard = dynamic(() => import("@/components/ThreadCard"), {
+  ssr: false,
+});
+
 interface StickyNoteProps {
   note: Note;
   highlighted: boolean;
+  /** Whether this note's thread is unfolded. */
+  open?: boolean;
   onMove: (id: string, x: number, y: number) => void;
   onDelete: (id: string) => void;
+  onToggleThread?: (id: string) => void;
 }
 
 const DRAG_THRESHOLD = 4;
@@ -28,12 +37,20 @@ interface Gesture {
   moved: boolean;
 }
 
-function StickyNote({ note, highlighted, onMove, onDelete }: StickyNoteProps) {
+function StickyNote({
+  note,
+  highlighted,
+  open = false,
+  onMove,
+  onDelete,
+  onToggleThread,
+}: StickyNoteProps) {
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
   const [layer, setLayer] = useState(0);
   const [armed, setArmed] = useState(false);
   const gesture = useRef<Gesture | null>(null);
   const keyTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const noteRef = useRef<HTMLDivElement>(null);
 
   const x = drag?.x ?? note.x;
   const y = drag?.y ?? note.y;
@@ -72,6 +89,7 @@ function StickyNote({ note, highlighted, onMove, onDelete }: StickyNoteProps) {
     const dx = e.clientX - g.startX;
     const dy = e.clientY - g.startY;
     if (!g.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+    if (!g.moved && open) onToggleThread?.(note.id); // picking a note up folds its thread
     g.moved = true;
     setDrag(clampToBoard(g.originX + dx, g.originY + dy));
   }
@@ -85,9 +103,17 @@ function StickyNote({ note, highlighted, onMove, onDelete }: StickyNoteProps) {
     setDrag(null);
   }
 
-  // Keyboard: arrows nudge (Shift = bigger steps); the save is debounced.
+  // Keyboard: arrows nudge (Shift = bigger steps); Enter or Space toggles the
+  // thread. The save after a nudge is debounced.
   function handleKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
     if (e.target !== e.currentTarget) return;
+
+    if ((e.key === "Enter" || e.key === " ") && onToggleThread) {
+      e.preventDefault();
+      onToggleThread(note.id);
+      return;
+    }
+
     const step = e.shiftKey ? 50 : 10;
     const delta: Record<string, [number, number]> = {
       ArrowLeft: [-step, 0],
@@ -114,49 +140,86 @@ function StickyNote({ note, highlighted, onMove, onDelete }: StickyNoteProps) {
     else setArmed(true);
   }
 
+  function closeThread() {
+    onToggleThread?.(note.id);
+    noteRef.current?.focus();
+  }
+
   return (
     <div
-      role="group"
-      tabIndex={0}
-      aria-label={`Note by ${note.author}: ${note.text}. Arrow keys move it.`}
+      className="note-anchor"
       data-dragging={drag ? "" : undefined}
-      className="sticky-note"
       style={{
-        transform: `translate(${x}px, ${y}px) rotate(${note.rotation}deg)`,
-        zIndex: drag ? 100000 : layer || 1,
-        touchAction: "pan-x pan-y",
+        transform: `translate(${x}px, ${y}px)`,
+        zIndex: drag ? 100000 : open ? 99999 : layer || 1,
       }}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerEnd}
-      onPointerCancel={handlePointerEnd}
-      onKeyDown={handleKeyDown}
-      onFocus={bringToFront}
     >
-      <div className={highlighted ? "note-pop" : undefined}>
-        <NotePaper text={note.text} author={note.author} color={note.color} />
-        <div data-drag-handle className="tape-handle" aria-hidden="true">
-          <div className="tape" />
-        </div>
-        <button
-          type="button"
-          className="note-remove"
-          data-armed={armed ? "" : undefined}
-          onClick={handleRemove}
-          onBlur={() => setArmed(false)}
-          aria-label={
-            armed ? "Confirm delete" : `Delete note by ${note.author}`
-          }
-        >
-          {armed ? (
-            <>
-              <Trash2 size={13} aria-hidden="true" /> Delete?
-            </>
-          ) : (
-            <X size={14} aria-hidden="true" />
+      <div
+        ref={noteRef}
+        role="group"
+        tabIndex={0}
+        aria-label={`Note by ${note.author}: ${note.text}. Arrow keys move it.${
+          onToggleThread ? " Enter toggles replies." : ""
+        }`}
+        data-dragging={drag ? "" : undefined}
+        className="sticky-note"
+        style={{
+          transform: `rotate(${note.rotation}deg)`,
+          touchAction: "pan-x pan-y",
+        }}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerEnd}
+        onPointerCancel={handlePointerEnd}
+        onKeyDown={handleKeyDown}
+        onFocus={bringToFront}
+      >
+        <div className={highlighted ? "note-pop" : undefined}>
+          <NotePaper text={note.text} author={note.author} color={note.color} />
+          <div data-drag-handle className="tape-handle" aria-hidden="true">
+            <div className="tape" />
+          </div>
+          <button
+            type="button"
+            className="note-remove"
+            data-armed={armed ? "" : undefined}
+            onClick={handleRemove}
+            onBlur={() => setArmed(false)}
+            aria-label={
+              armed ? "Confirm delete" : `Delete note by ${note.author}`
+            }
+          >
+            {armed ? (
+              <>
+                <Trash2 size={13} aria-hidden="true" /> Delete?
+              </>
+            ) : (
+              <X size={14} aria-hidden="true" />
+            )}
+          </button>
+          {onToggleThread && (
+            <button
+              type="button"
+              className="reply-badge"
+              data-empty={note.replyCount === 0 ? "" : undefined}
+              aria-expanded={open}
+              aria-label={
+                note.replyCount === 0
+                  ? `Reply to ${note.author}`
+                  : `${note.replyCount} ${
+                      note.replyCount === 1 ? "reply" : "replies"
+                    } to ${note.author}'s note`
+              }
+              onClick={() => onToggleThread(note.id)}
+            >
+              <MessageCircle size={14} aria-hidden="true" />
+              {note.replyCount > 0 ? note.replyCount : "Reply"}
+            </button>
           )}
-        </button>
+        </div>
       </div>
+
+      {open && <ThreadCard noteId={note.id} onClose={closeThread} />}
     </div>
   );
 }
