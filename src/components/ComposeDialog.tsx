@@ -9,7 +9,6 @@ import {
   randomColor,
   type NoteColor,
 } from "@/lib/note-colors";
-import { AUTHOR_KEY, readStorage, writeStorage } from "@/lib/storage";
 import { LIMITS, validateDraft } from "@/lib/validation";
 
 export interface ComposeValues {
@@ -35,7 +34,6 @@ export default function ComposeDialog({
   onSubmit,
 }: ComposeDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const authorRef = useRef<HTMLInputElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
 
   const [author, setAuthor] = useState("");
@@ -49,13 +47,10 @@ export default function ComposeDialog({
     if (!dialog) return;
 
     if (open && !dialog.open) {
-      const remembered = readStorage(AUTHOR_KEY) ?? "";
-      setAuthor((current) => current || remembered);
       setColor(randomColor());
       setError(null);
       dialog.showModal();
-      const hasName = Boolean(authorRef.current?.value || remembered);
-      (hasName ? textRef : authorRef).current?.focus();
+      textRef.current?.focus();
     } else if (!open && dialog.open) {
       dialog.close();
     }
@@ -74,7 +69,7 @@ export default function ComposeDialog({
       }
       const name = author.trim();
       await onSubmit({ author: name, text: text.trim(), color });
-      writeStorage(AUTHOR_KEY, name);
+      setAuthor(""); // every note is signed fresh
       setText("");
     } catch (err) {
       setError(
@@ -158,13 +153,12 @@ export default function ComposeDialog({
             </label>
             <input
               id="note-author"
-              ref={authorRef}
               type="text"
               value={author}
               onChange={(e) => setAuthor(e.target.value)}
               placeholder="How should we sign it?"
               maxLength={LIMITS.authorMax}
-              autoComplete="nickname"
+              autoComplete="off"
               className={field}
             />
           </div>

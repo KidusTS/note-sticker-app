@@ -9,7 +9,6 @@ import { useReplies } from "@/hooks/useReplies";
 import type { NoteColor } from "@/lib/note-colors";
 import { DEFAULT_REACTION, type ReactionKey } from "@/lib/reactions";
 import { REPLY_LIMIT } from "@/lib/replies-api";
-import { AUTHOR_KEY, readStorage, writeStorage } from "@/lib/storage";
 import { LIMITS, validateReplyDraft } from "@/lib/validation";
 
 interface ThreadCardProps {
@@ -45,7 +44,7 @@ export default function ThreadCard({
   const listRef = useRef<HTMLUListElement>(null);
   const ids = useId();
 
-  const [author, setAuthor] = useState(() => readStorage(AUTHOR_KEY) ?? "");
+  const [author, setAuthor] = useState("");
   const [text, setText] = useState("");
   const [reaction, setReaction] = useState<ReactionKey>(DEFAULT_REACTION);
   const [error, setError] = useState<string | null>(null);
@@ -90,7 +89,7 @@ export default function ThreadCard({
       }
       const name = author.trim();
       await addReply({ noteId, author: name, text: text.trim(), reaction });
-      writeStorage(AUTHOR_KEY, name);
+      setAuthor("");
       setText("");
       setComposing(false);
     } catch (err) {
@@ -207,7 +206,7 @@ export default function ThreadCard({
               onChange={(e) => setAuthor(e.target.value)}
               placeholder="Your name"
               maxLength={LIMITS.authorMax}
-              autoComplete="nickname"
+              autoComplete="off"
               className={field}
             />
           </div>
