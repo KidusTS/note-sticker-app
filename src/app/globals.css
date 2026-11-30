@@ -311,8 +311,11 @@ dialog.compose[open] {
   display: grid;
   place-items: center;
   flex-shrink: 0;
+  /* Explicit height and no stretching: inside a flex row next to a taller text
+     column the avatar would otherwise be stretched into an oval. */
+  align-self: flex-start;
   width: var(--avatar-size, 2.25rem);
-  aspect-ratio: 1;
+  height: var(--avatar-size, 2.25rem);
   border-radius: 50%;
   font-size: calc(var(--avatar-size, 2.25rem) * 0.55);
   line-height: 1;
