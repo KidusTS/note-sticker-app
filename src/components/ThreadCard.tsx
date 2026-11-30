@@ -52,6 +52,16 @@ export default function ThreadCard({
   // The form stays hidden until someone chooses to reply.
   const [composing, setComposing] = useState(false);
 
+  // Esc closes the thread from anywhere, e.g. after deleting a reply has
+  // dropped focus back to the page.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   // On open: take focus (without a jump) and bring the whole card into view.
   useEffect(() => {
     const card = cardRef.current;
@@ -118,12 +128,6 @@ export default function ThreadCard({
       aria-label="Replies"
       className="thread-card"
       style={{ "--note": `var(--note-${color})` } as CSSProperties}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          e.stopPropagation();
-          onClose();
-        }
-      }}
     >
       <div className="flex items-center justify-between px-4 pb-1 pt-3">
         <h3 className="text-sm font-semibold">
